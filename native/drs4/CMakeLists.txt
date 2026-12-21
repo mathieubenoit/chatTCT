@@ -52,6 +52,8 @@ set_target_properties(chattct_drs4 PROPERTIES
   POSITION_INDEPENDENT_CODE ON)
 
 if(MSVC)
+  # DRS.cpp expects C linkage for mxml under MSVC; mxml is C++ (see mxml_bridge_*.cpp).
+  target_sources(chattct_drs4 PRIVATE mxml_bridge_cxx.cpp mxml_bridge_c.cpp)
   target_compile_definitions(chattct_drs4 PRIVATE _CRT_SECURE_NO_WARNINGS)
   target_compile_options(chattct_drs4 PRIVATE /W0)
   target_link_libraries(chattct_drs4 PRIVATE setupapi)
