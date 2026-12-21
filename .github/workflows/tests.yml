@@ -1,0 +1,59 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  tests:
+    name: tests (${{ matrix.os }}, Python ${{ matrix.python }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        python: ["3.10", "3.13"]
+    env:
+      QT_QPA_PLATFORM: offscreen
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Qt system libraries (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libegl1 libgl1 libxkbcommon0 libxkbcommon-x11-0 libxcb-cursor0 libfontconfig1 libdbus-1-3
+      - name: Install
+        run: python -m pip install -e ".[gui,test]"
+      - name: Run the tests (simulated instruments)
+        run: python -m pytest -q
+
+  drs4-shim:
+    name: build the DRS4 shim (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    env:
+      DRS_TARBALL: https://deb.debian.org/debian/pool/main/d/drs4eb/drs4eb_5.0.6+git20211217+ds.orig.tar.xz
+    steps:
+      - uses: actions/checkout@v4
+      - name: libusb (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libusb-1.0-0-dev pkg-config
+      - name: libusb (macOS)
+        if: runner.os == 'macOS'
+        run: brew install libusb pkg-config
+      - name: PSI DRS4 sources
+        shell: bash
+        run: |
+          curl -sSL "$DRS_TARBALL" -o drs.tar.xz
+          mkdir drs && tar -xJf drs.tar.xz -C drs --strip-components=1
+      - name: Build
+        shell: bash
+        run: |
+          cmake -S native/drs4 -B build -DDRS_SRC="$PWD/drs/software" -DCMAKE_INSTALL_PREFIX="$PWD/install"
+          cmake --build build --config Release
+          cmake --install build --config Release
+          ls -l install/lib

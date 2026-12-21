@@ -1,0 +1,99 @@
+# ChatTCT configuration for a Particulars scanning-TCT setup.
+#
+# Copy this file to your config folder and edit it:
+#   Linux and macOS:  ~/.config/chattct/setup.toml
+#   Windows:          %USERPROFILE%\.config\chattct\setup.toml
+# The GUI's Init tab can fill in most of it for you (Find devices, then Save config).
+#
+# Every instrument section accepts backend = "sim" to run without that instrument.
+
+[setup]
+name = "my-tct"
+data_dir = "~/chattct-data"
+simulate = false            # true = replace every instrument by its simulator
+
+[laser]
+backend = "hid"             # Particulars laser, USB HID c251:2201
+temp_sensor = "LM35"        # or "MCP9700"
+default_frequency_hz = 1000
+
+[stage]
+backend = "usmc"            # "usmc" (8SMC1-USBhF) or "ximc" (8SMC4/5); per-axis override allowed
+
+[stage.x]
+serial = ""                 # uSMC: serial of this axis' controller (see "chattct stage list")
+units_per_mm = 3200         # uSMC raw units per mm (8MT173, 1/8 step); calibrate!
+min_um = -24000
+max_um = 24000
+speed_mm_s = 0.78
+
+[stage.y]
+serial = ""
+units_per_mm = 3200
+min_um = -24000
+max_um = 24000
+speed_mm_s = 0.78
+
+[stage.z]
+serial = ""
+units_per_mm = 3200
+min_um = -24000
+max_um = 24000
+speed_mm_s = 0.78
+
+# For 8SMC4/5 controllers instead:
+# [stage]
+# backend = "ximc"
+# [stage.x]
+# uri = "xi-com:/dev/ximc/000012AB"    # Linux (udev symlink); see "chattct devices"
+#                                      # macOS:   "xi-com:/dev/cu.usbmodem000012AB1"
+#                                      # Windows: 'xi-com:\\.\COM3'  (single quotes keep the backslashes)
+# driver = "auto"                      # "libximc", "native" (pyserial) or "auto"
+# um_per_step = 2.5
+
+[bias]
+backend = "keithley2400"       # or "keithley2600" (TSP, add channel = "a"), "keithley6517" (electrometer)
+resource = "GPIB0::24::INSTR"   # GPIB address 24; RS-232: "ASRL/dev/ttyUSB0::INSTR" (Linux),
+                                # "ASRL/dev/cu.usbserial-1410::INSTR" (macOS), "ASRL3::INSTR" (Windows COM3)
+# visa_library = "@py"          # use pyvisa-py instead of NI-VISA (serial, LAN and USB only, no GPIB)
+max_abs_v = 500                 # hard limit, nothing can exceed it
+ramp_step_v = 5
+ramp_delay_s = 0.25
+compliance_a = 1e-4
+
+# Optional: a separate electrometer/picoammeter measures the sensor current
+# [bias.ammeter]
+# backend = "keithley6514"      # keithley6514, keithley6485 or keithley6517
+# resource = "GPIB0::14::INSTR"
+# zero_correct = true
+
+[digitizer]
+backend = "drs4"
+channels = [1, 2]
+frequency_ghz = 5.0
+range_center_v = 0.0
+calibration_dir = ""
+
+# Tektronix 4/5/6 Series scope instead of the DRS4:
+# backend = "tektronix"
+# resource = "TCPIP0::192.168.1.30::inst0::INSTR"
+# configure_trigger = false      # true = apply [digitizer.trigger] at connect (ext = AUX input)
+# setup_commands = ["CH1:SCAle 0.02", "HORizontal:SCAle 20e-9"]
+
+[digitizer.trigger]
+source = "ext"              # ch1..ch4 or ext
+level_v = -0.05
+negative_edge = true
+delay_ns = 150
+mode = "normal"             # "normal" waits for a trigger; "auto" reads out anyway after auto_ms;
+                            # "software" never waits (baseline only, e.g. while there's no signal yet)
+auto_ms = 100
+
+[safety]
+confirm_above_v = 200       # bias beyond this needs explicit confirmation
+max_scan_points = 200000
+
+[mcp]
+host = "127.0.0.1"          # MCP server in the GUI: this computer only
+port = 8765
+autostart = false
